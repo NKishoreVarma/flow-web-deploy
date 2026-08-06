@@ -1,0 +1,477 @@
+@import "tailwindcss";
+
+:root {
+  --color-bg: #f0f5f7;
+  --color-fg: #111111;
+  --color-accent: #1b34c4;
+  --color-muted: #5e5b57;
+  --color-border: #e0ded9;
+}
+
+@theme inline {
+  --color-bg: var(--color-bg);
+  --color-fg: var(--color-fg);
+  --color-accent: var(--color-accent);
+  --color-muted: var(--color-muted);
+  --color-border: var(--color-border);
+  --font-sans: var(--font-inter);
+  --font-serif: var(--font-fraunces);
+  --font-mono: var(--font-jetbrains-mono);
+}
+
+html, body {
+  height: 100%;
+}
+
+/* Lenis smooth-scroll recommended base styles */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-fg);
+  overflow-x: hidden;
+}
+
+::selection {
+  background: var(--color-accent);
+  color: white;
+}
+
+/* Global reduced-motion safety net — anything CSS-animated that a component
+   forgot to guard is neutralized here. (JS/WebGL loops are handled in their
+   own components: the particle field freezes, Lenis disables, GSAP reveals
+   render in place.) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Consistent, on-brand keyboard focus ring for every interactive element.
+   Unlayered so it overrides utility `outline-none` — but only for :focus-visible
+   (keyboard), so mouse clicks stay clean. */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+/* ── Site-wide volumetric light (Atmosphere.jsx) ───────────────────────────
+   "Light exists behind the page." Fixed, behind everything (z -20). Warm
+   ivory dominant; a scarce, deep FLOW-blue intelligence glow; slow drift so
+   it's felt before noticed. Blurred huge + low opacity = light, not shapes. */
+.atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: -20;
+  overflow: hidden;
+  pointer-events: none;
+}
+.atmo {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(130px);
+  will-change: transform, opacity;
+}
+/* warm volumetric light — dominant, upper-center, slow breathing */
+.atmo-warm {
+  width: 90vw;
+  height: 90vh;
+  left: 8vw;
+  top: -22vh;
+  background: radial-gradient(closest-side, rgba(240, 210, 170, 0.16), rgba(240, 210, 170, 0.05) 55%, transparent 75%);
+  animation: atmo-warm 78s ease-in-out infinite alternate;
+}
+/* soft depth haze drifting side to side */
+.atmo-haze {
+  width: 80vw;
+  height: 70vh;
+  right: -10vw;
+  top: 18vh;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.5), transparent 70%);
+  animation: atmo-haze 96s ease-in-out infinite alternate;
+}
+/* faint cool depth low in the field */
+.atmo-cool {
+  width: 70vw;
+  height: 70vh;
+  left: -8vw;
+  bottom: -20vh;
+  background: radial-gradient(closest-side, rgba(120, 140, 210, 0.06), transparent 72%);
+  animation: atmo-cool 110s ease-in-out infinite alternate;
+}
+/* scarce FLOW-blue intelligence glow — deep, barely there */
+.atmo-flow {
+  width: 46vw;
+  height: 46vh;
+  left: 50%;
+  top: 58%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgba(27, 52, 196, 0.07), rgba(27, 52, 196, 0.02) 45%, transparent 70%);
+  animation: atmo-flow 64s ease-in-out infinite alternate;
+}
+@keyframes atmo-warm {
+  from { transform: translate(0, 0) scale(1); opacity: 0.9; }
+  to { transform: translate(-4vw, 4vh) scale(1.12); opacity: 1; }
+}
+@keyframes atmo-haze {
+  from { transform: translate(0, 0) scale(1.05); }
+  to { transform: translate(-6vw, 3vh) scale(1); }
+}
+@keyframes atmo-cool {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(5vw, -4vh) scale(1.15); }
+}
+@keyframes atmo-flow {
+  from { transform: translate(-50%, -50%) scale(0.92); opacity: 0.7; }
+  to { transform: translate(-48%, -54%) scale(1.1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .atmo { animation: none !important; }
+}
+
+/* ── Cinematic backdrop: slow gradient mesh + soft vignette ─────────────────
+   Sits BEHIND the particle field to add real atmospheric depth. Blobs are
+   huge, heavily blurred, low-contrast pale tints drifting over 60–90s — read
+   as atmosphere, never as shapes (the opposite of the old hard-gray-blob bug). */
+.field-mesh {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.mesh-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(120px);
+  will-change: transform;
+}
+.mesh-a {
+  width: 62vw;
+  height: 62vw;
+  left: -12vw;
+  top: -16vw;
+  background: radial-gradient(circle, rgba(27, 52, 196, 0.16), transparent 70%);
+  animation: mesh-a 72s ease-in-out infinite alternate;
+}
+.mesh-b {
+  width: 56vw;
+  height: 56vw;
+  right: -14vw;
+  top: 4vw;
+  background: radial-gradient(circle, rgba(201, 162, 106, 0.09), transparent 70%);
+  animation: mesh-b 84s ease-in-out infinite alternate;
+}
+.mesh-c {
+  width: 52vw;
+  height: 52vw;
+  left: 14vw;
+  bottom: -20vw;
+  /* Bleu encre (ink navy) — the deepest note of the sapphire→navy family, for
+     Hermès-leather atmospheric depth. Stays low-opacity fog, never a surface. */
+  background: radial-gradient(circle, rgba(30, 53, 104, 0.08), transparent 70%);
+  animation: mesh-c 66s ease-in-out infinite alternate;
+}
+.mesh-d {
+  width: 48vw;
+  height: 48vw;
+  right: 6vw;
+  bottom: -12vw;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.55), transparent 70%);
+  animation: mesh-d 90s ease-in-out infinite alternate;
+}
+@keyframes mesh-a {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(6vw, 5vw) scale(1.18); }
+}
+@keyframes mesh-b {
+  from { transform: translate(0, 0) scale(1.1); }
+  to { transform: translate(-5vw, 4vw) scale(1); }
+}
+@keyframes mesh-c {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(4vw, -6vw) scale(1.14); }
+}
+@keyframes mesh-d {
+  from { transform: translate(0, 0) scale(1.05); }
+  to { transform: translate(-6vw, -4vw) scale(1.2); }
+}
+.field-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* barely-there edge darkening for depth; off-white stays dominant */
+  background: radial-gradient(125% 125% at 50% 42%, transparent 55%, rgba(24, 20, 14, 0.06) 100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mesh-blob {
+    animation: none;
+  }
+}
+
+/* ── Grain / film texture over the flat off-white (Nothing / Arc aesthetic) ──
+   A fixed, non-interactive fractal-noise layer that gives the background the
+   feel of a considered material instead of a dead fill. Deliberately faint. */
+.grain::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.04;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
+}
+
+/* ── Nav link: quiet underline that wipes in from the left on hover ── */
+.nav-link {
+  position: relative;
+}
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -6px;
+  height: 1px;
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: currentColor;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nav-link:hover::after,
+.nav-link[data-active="true"]::after {
+  transform: scaleX(1);
+}
+.nav-link[data-active="true"]::after {
+  background: var(--color-accent);
+}
+
+/* ── Hover-reveal supporting line (pillar / grid cards, Obys pattern) ──
+   Collapsed to 0 height at rest, expands + fades in on hover. grid-rows
+   animates height cleanly without magic numbers. Touch devices (no hover)
+   show it by default so nothing is stranded. */
+.pillar-reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.5s ease, margin-top 0.5s ease;
+}
+.pillar-reveal > * {
+  min-height: 0;
+}
+.group:hover .pillar-reveal {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-top: 0.75rem;
+}
+@media (hover: none) {
+  .pillar-reveal {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    margin-top: 0.75rem;
+  }
+}
+
+/* ── Status pulse dot (pre-launch badge) ── */
+.pulse-dot {
+  position: relative;
+}
+.pulse-dot::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  background: var(--color-accent);
+  opacity: 0.5;
+  animation: pulse-ring 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes pulse-ring {
+  0% { transform: scale(0.6); opacity: 0.5; }
+  70% { transform: scale(2.2); opacity: 0; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse-dot::before { animation: none; opacity: 0; }
+}
+
+/* ── Liquid glass (Apple-style) for UI chrome ─────────────────────────
+   Frosted translucent surfaces that sit ABOVE the particle field and
+   refract it. Gradient rim fakes a glass edge-highlight; soft outer
+   shadow makes panels float. Fallbacks below for reduced-transparency
+   and browsers without backdrop-filter (older Firefox/Safari). */
+.glass {
+  position: relative;
+  background: rgba(247, 245, 241, 0.55);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+}
+.glass-dark {
+  position: relative;
+  background: rgba(20, 22, 28, 0.72);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28);
+}
+/* 1px gradient rim that respects border-radius (masked pseudo-element):
+   white-ish top-left highlight fading to a faint dark bottom-right edge. */
+.glass::before,
+.glass-dark::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.4), rgba(0, 0, 0, 0.06));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.glass-dark::before {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(0, 0, 0, 0.25));
+}
+/* Full-width glass bar (nav) — top edge highlight, hairline gradient bottom. */
+.glass-bar {
+  background: rgba(247, 245, 241, 0.55);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(to right, rgba(255, 255, 255, 0.4), rgba(0, 0, 0, 0.06)) 1;
+}
+/* Interaction: subtle float + inner glow, no bg shift so it works on
+   light and dark glass alike. "Liquid glass," not skeuomorphism. */
+.glass-hover {
+  transition: box-shadow 0.35s ease, transform 0.35s ease;
+}
+.glass-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 46px rgba(0, 0, 0, 0.12), inset 0 0 26px rgba(255, 255, 255, 0.22);
+}
+
+/* Fallback: no backdrop-filter support → near-solid surfaces. */
+@supports not ((backdrop-filter: blur(20px)) or (-webkit-backdrop-filter: blur(20px))) {
+  .glass,
+  .glass-bar {
+    background: rgba(247, 245, 241, 0.96);
+  }
+  .glass-dark {
+    background: rgba(18, 20, 26, 0.96);
+  }
+}
+/* Respect OS "reduce transparency" → solid surfaces, no blur. */
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-bar {
+    background: var(--color-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .glass-dark {
+    background: #12141a;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-hover {
+    transition: none;
+  }
+  .glass-hover:hover {
+    transform: none;
+  }
+}
+
+/* Structural helpers for vendored React Bits text components.
+   Typography intentionally omitted — driven by our own Tailwind classes. */
+.scroll-float {
+  overflow: hidden;
+}
+.scroll-reveal-text,
+.scroll-float-text {
+  display: inline-block;
+}
+.word,
+.char {
+  display: inline-block;
+  will-change: opacity, transform;
+}
+
+/* Manifesto — object-detection HUD boxes animate in, copy rises on panel change */
+.hud-box {
+  border: 1px solid rgba(37, 64, 224, 0.9);
+  opacity: 0;
+  animation: hud-in 0.5s ease forwards;
+}
+@keyframes hud-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+.manifesto-copy {
+  animation: copy-in 0.7s ease both;
+}
+@keyframes copy-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-box,
+  .manifesto-copy {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/* Status — bars grow in on load; width carries the meaning, no numbers shown */
+.status-fill {
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: fill-grow 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes fill-grow {
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .status-fill {
+    animation: none;
+    transform: scaleX(1);
+  }
+}
