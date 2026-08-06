@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- PLACEHOLDER PAINTING 3 — replace with real art at /public/manifesto/painting-3.jpg
+     (a landscape / window with a light source suits the "converging to one point" beat). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900">
+  <defs>
+    <linearGradient id="g3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c1e2a"/>
+      <stop offset="0.55" stop-color="#2c2f45"/>
+      <stop offset="1" stop-color="#3a3f5c"/>
+    </linearGradient>
+    <radialGradient id="glow3" cx="0.5" cy="0.42" r="0.42">
+      <stop offset="0" stop-color="#8ea0ff" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#8ea0ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#g3)"/>
+  <rect width="1200" height="900" fill="url(#glow3)"/>
+  <path d="M0 640 Q300 560 600 600 T1200 620 L1200 900 L0 900 Z" fill="#171a26" opacity="0.6"/>
+  <path d="M0 720 Q400 660 800 700 T1200 710 L1200 900 L0 900 Z" fill="#0f1119" opacity="0.7"/>
+  <circle cx="600" cy="380" r="46" fill="#c7d0ff" opacity="0.4"/>
+</svg>

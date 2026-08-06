@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- PLACEHOLDER PAINTING 2 — replace with real art at /public/manifesto/painting-2.jpg
+     (a still life / cluttered desk reads well against the "objects vs meaning" HUD). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900">
+  <defs>
+    <linearGradient id="g2" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#20262b"/>
+      <stop offset="0.6" stop-color="#2f3b44"/>
+      <stop offset="1" stop-color="#48606d"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#g2)"/>
+  <rect x="150" y="560" width="900" height="40" fill="#0f1417" opacity="0.6"/>
+  <rect x="240" y="360" width="150" height="210" rx="8" fill="#8fb0bd" opacity="0.35"/>
+  <ellipse cx="560" cy="500" rx="90" ry="70" fill="#c2d3d9" opacity="0.3"/>
+  <rect x="720" y="300" width="220" height="260" rx="6" fill="#3d5563" opacity="0.5"/>
+  <circle cx="900" cy="240" r="70" fill="#d9e4e8" opacity="0.28"/>
+  <path d="M120 620 Q600 560 1080 640 L1080 900 L120 900 Z" fill="#10161a" opacity="0.55"/>
+</svg>

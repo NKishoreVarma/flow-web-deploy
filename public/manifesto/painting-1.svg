@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- PLACEHOLDER PAINTING 1 — replace with real art at /public/manifesto/painting-1.jpg
+     (an interior / figure works well for the object-detection HUD). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2b2620"/>
+      <stop offset="0.55" stop-color="#4a3f30"/>
+      <stop offset="1" stop-color="#6b5330"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="0.62" cy="0.4" r="0.5">
+      <stop offset="0" stop-color="#c9a26a" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#c9a26a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#g1)"/>
+  <rect width="1200" height="900" fill="url(#glow1)"/>
+  <ellipse cx="720" cy="430" rx="150" ry="230" fill="#d8b483" opacity="0.28"/>
+  <ellipse cx="700" cy="300" rx="80" ry="90" fill="#e6c9a0" opacity="0.35"/>
+  <rect x="180" y="520" width="260" height="300" rx="10" fill="#1e1a15" opacity="0.5"/>
+  <rect x="900" y="120" width="180" height="360" rx="6" fill="#8a6b3a" opacity="0.3"/>
+  <path d="M120 760 Q600 640 1080 780 L1080 900 L120 900 Z" fill="#161310" opacity="0.6"/>
+</svg>
