@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useFieldStore } from "@/lib/fieldStore";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { setFieldState, useFieldStore } from "@/lib/fieldStore";
+import useReducedMotion from "@/lib/useReducedMotion";
 import SectionFrame from "@/components/SectionFrame";
 import { TOOLS } from "@/lib/flowData";
 
@@ -12,15 +15,32 @@ const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 const ACTIONS = Object.fromEntries(TOOLS.map((t) => [t.name, t.action]));
 
 export default function ToolConvergence({ tools }) {
+  const reduced = useReducedMotion();
+  const stageRef = useRef(null);
   const blockRefs = useRef([]);
   const dotRefs = useRef([]);
   const flowRef = useRef(null);
 
   useEffect(() => {
-    // Subscribe to the transient store and mutate the DOM directly — fires only
-    // on the rAF-throttled scroll updates, never re-renders React.
-    const apply = (state) => {
-      const ci = state.index;
+    gsap.registerPlugin(ScrollTrigger);
+    const n = tools.length;
+
+    // Everything is a pure function of the ScrollTrigger scrub value (0..1). The
+    // SAME value drives the crossfading tool blocks, the progress dots, the final
+    // FLOW reveal, AND the shared particle-field convergence — one source of
+    // truth, owned by ScrollTrigger's pin lifecycle (no hand-rolled scroll math).
+    // Scroll budget: the tools sweep across the first ~78%, then the field
+    // converges and FLOW resolves over the last ~22% — a real, unhurried payoff
+    // instead of a reveal crammed into the final pixels of the pin.
+    const TOOL_SPAN = 0.78;
+    const apply = (sp) => {
+      // Continuous tool index over the sweep window; past 1.0 during convergence
+      // so every tool has faded before FLOW arrives.
+      const ci = sp <= 0 ? -1 : (sp / TOOL_SPAN) * n;
+      // Field converges to full a touch before the very end so the bloom is
+      // settled while FLOW holds.
+      const progress = 0.04 + clamp(sp / 0.92, 0, 1) * 0.96;
+
       tools.forEach((_, i) => {
         const el = blockRefs.current[i];
         if (el) {
@@ -43,20 +63,47 @@ export default function ToolConvergence({ tools }) {
         }
       });
 
-      const flowOpacity = clamp((state.progress - 0.88) / 0.12, 0, 1);
+      // FLOW resolves over the convergence window (sp 0.78 → 0.96).
+      const flowOpacity = clamp((sp - TOOL_SPAN) / 0.18, 0, 1);
       if (flowRef.current) {
         flowRef.current.style.opacity = String(flowOpacity);
         flowRef.current.style.filter = `drop-shadow(0 0 ${24 * flowOpacity}px rgba(37,64,224,0.35))`;
       }
+
+      // Drive the shared particle field and request one frame (demand loop).
+      setFieldState(progress, ci);
+      useFieldStore.getState().invalidate?.();
     };
 
-    apply(useFieldStore.getState());
-    return useFieldStore.subscribe(apply);
-  }, [tools]);
+    // Reduced motion: no pin, no scrub, no scroll listener — just settle the
+    // scene on its resting payoff (FLOW converged, tools faded, field lit). Same
+    // DOM as the animated version, so nothing reparents and nothing can overlap.
+    if (reduced) {
+      apply(1);
+      return undefined;
+    }
+
+    const st = ScrollTrigger.create({
+      trigger: stageRef.current,
+      start: "top top",
+      end: `+=${n * 100}%`, // one viewport of scroll per tool, plus convergence
+      pin: true,
+      scrub: 1,
+      // This is the FIRST of two stacked pinned sections. It must refresh before
+      // ProductSequence so the latter's start/end accounts for this pin's spacer
+      // (higher refreshPriority = refreshed earlier). Keeps the two pins from
+      // overlapping when a layout shift forces a re-measure.
+      refreshPriority: 2,
+      onUpdate: (self) => apply(self.progress),
+      onRefresh: (self) => apply(self.progress),
+    });
+    apply(0);
+    return () => st.kill();
+  }, [tools, reduced]);
 
   return (
-    <section className="relative" style={{ height: `${(tools.length + 1) * 100}vh` }}>
-      <div className="sticky top-0 h-screen w-full overflow-hidden">
+    <section className="relative">
+      <div ref={stageRef} className="relative h-screen w-full overflow-hidden">
         <SectionFrame left="Convergence" right="Your stack" />
 
         {/* First narrative beat — not a count, a truth. */}

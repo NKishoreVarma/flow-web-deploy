@@ -225,50 +225,56 @@ export default function ParticleField() {
   const low = tier === "low" || still; // both use the lighter render settings
   const count = low ? 700 : 1400;
 
-  // Dim the whole field (orb + composited bloom) via container opacity when a
-  // section requests it — read imperatively so it never re-renders the Canvas.
-  // Pure CSS composite of the last rendered frame, so the demand loop stays idle.
-  const wrapRef = useRef(null);
+  // Dim ONLY the particle orb (Canvas) when a section requests it — NOT the
+  // gradient-mesh atmosphere. The mesh is the sapphire "light behind the page"
+  // and must stay present the full scroll; only the bright converged core is
+  // quieted behind copy-heavy sections. Read imperatively (no Canvas re-render).
+  const orbRef = useRef(null);
   useEffect(() => {
     const apply = (state) => {
-      if (wrapRef.current) wrapRef.current.style.opacity = String(state.dim);
+      if (orbRef.current) orbRef.current.style.opacity = String(state.dim);
     };
     apply(useFieldStore.getState());
     return useFieldStore.subscribe(apply);
   }, []);
 
   return (
-    <div
-      ref={wrapRef}
-      className="fixed inset-0 -z-10 transition-opacity duration-700 ease-out"
-    >
-      {/* Atmospheric depth beneath the particles */}
+    <div className="fixed inset-0 -z-10">
+      {/* Atmospheric sapphire depth — NEVER dimmed, present the whole page */}
       <FieldMesh />
-      <Canvas
-        className="!absolute inset-0"
-        frameloop="demand"
-        camera={{ position: [0, 0, 6], fov: 45 }}
-        gl={{ antialias: !low, alpha: true, powerPreference: "high-performance" }}
-        dpr={low ? 1 : [1, 1.5]}
+
+      {/* The particle orb — this alone dims behind Philosophy/ProductSequence */}
+      <div
+        ref={orbRef}
+        className="absolute inset-0 transition-opacity duration-700 ease-out"
       >
-        <Field count={count} still={still} />
-        {/* Bloom is the expensive pass — skipped entirely on low-tier GPUs. */}
-        {low ? null : (
-          <EffectComposer>
-            {/* Threshold still gates the scattered charcoal dots (they stay
-                crisp), but intensity is raised and the threshold lowered so the
-                densely-overlapping CONVERGED sapphire core blooms into a rich,
-                visible deep-blue glow — the Hermès-sapphire "light" moment. */}
-            <Bloom
-              intensity={1.9}
-              luminanceThreshold={0.28}
-              luminanceSmoothing={0.75}
-              radius={0.85}
-              mipmapBlur
-            />
-          </EffectComposer>
-        )}
-      </Canvas>
+        <Canvas
+          className="!absolute inset-0"
+          frameloop="demand"
+          camera={{ position: [0, 0, 6], fov: 45 }}
+          gl={{ antialias: !low, alpha: true, powerPreference: "high-performance" }}
+          dpr={low ? 1 : [1, 1.5]}
+        >
+          <Field count={count} still={still} />
+          {/* Bloom is the expensive pass — skipped entirely on low-tier GPUs. */}
+          {low ? null : (
+            <EffectComposer>
+              {/* Threshold still gates the scattered charcoal dots (they stay
+                  crisp), but intensity is raised and the threshold lowered so the
+                  densely-overlapping CONVERGED sapphire core blooms into a rich,
+                  visible deep-blue glow — the Hermès-sapphire "light" moment. */}
+              <Bloom
+                intensity={1.9}
+                luminanceThreshold={0.28}
+                luminanceSmoothing={0.75}
+                radius={0.85}
+                mipmapBlur
+              />
+            </EffectComposer>
+          )}
+        </Canvas>
+      </div>
+
       {/* Soft vignette over the particles for depth (off-white still dominant) */}
       <div className="field-vignette" />
     </div>
