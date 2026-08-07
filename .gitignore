@@ -45,3 +45,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+public/file.svg
+public/globe.svg
+public/next.svg
+public/vercel.svg
+public/window.svg
