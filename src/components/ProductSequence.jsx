@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { setDimmer } from "@/lib/fieldStore";
+import useReducedMotion from "@/lib/useReducedMotion";
 import SectionFrame from "@/components/SectionFrame";
 
 // The cinematic product sequence. A single signal, born from the converged
@@ -112,6 +114,7 @@ function WordLine({ text, groupClass, className }) {
 }
 
 export default function ProductSequence() {
+  const reduced = useReducedMotion();
   const sectionRef = useRef(null);
   const stageRef = useRef(null);
   const pathRef = useRef(null);
@@ -212,20 +215,16 @@ export default function ProductSequence() {
   };
 
   useEffect(() => {
-    let raf = 0;
-    let pending = false;
+    gsap.registerPlugin(ScrollTrigger);
 
-    const update = () => {
-      pending = false;
-      const el = sectionRef.current;
+    // Pure function of the ScrollTrigger scrub value (0..1). The comet head,
+    // tail, beat nodes, conveyor blocks, and kinetic word reveals are all driven
+    // from this single value — ScrollTrigger owns the pin lifecycle.
+    const update = (headP) => {
       const path = pathRef.current;
       const { L, nodePts } = geomRef.current;
-      if (!el || !path || !L) return;
+      if (!path || !L) return;
 
-      const rect = el.getBoundingClientRect();
-      const total = rect.height - window.innerHeight;
-      const scrolled = clamp(-rect.top, 0, Math.max(total, 1));
-      const headP = total > 0 ? scrolled / total : 0;
       const continuousIndex = headP * (BEATS.length - 1);
 
       // Comet head + big convergence glow, pulsing to a peak as it lands on
@@ -299,23 +298,32 @@ export default function ProductSequence() {
       }
     };
 
-    const onScroll = () => {
-      if (!pending) {
-        pending = true;
-        raf = requestAnimationFrame(update);
-      }
-    };
+    // Reduced motion: no pin, no scrub, no scroll listener — settle on a single
+    // representative beat (the comet resting on "FLOW notices."). Same DOM as the
+    // animated version, so nothing reparents and nothing can overlap.
+    if (reduced) {
+      update(1 / (BEATS.length - 1));
+      return undefined;
+    }
 
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
+    const st = ScrollTrigger.create({
+      trigger: stageRef.current,
+      start: "top top",
+      end: `+=${(BEATS.length - 1) * 42}%`, // ~one 0.42-viewport per beat
+      pin: true,
+      scrub: 1,
+      // SECOND of two stacked pinned sections — must refresh AFTER ToolConvergence
+      // (lower refreshPriority) so its start/end includes that pin's spacer.
+      refreshPriority: 1,
+      onUpdate: (self) => update(self.progress),
+      onRefresh: (self) => update(self.progress),
+    });
+    update(0);
     return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      cancelAnimationFrame(raf);
+      st.kill();
       tlRef.current?.kill();
     };
-  }, [spineD]);
+  }, [spineD, reduced]);
 
   useEffect(() => {
     const el = sectionRef.current;
@@ -336,10 +344,9 @@ export default function ProductSequence() {
       ref={sectionRef}
       id="sequence"
       className="relative"
-      style={{ height: `${BEATS.length * 46 + 30}vh` }}
       aria-label="How FLOW works"
     >
-      <div ref={stageRef} className="sticky top-0 h-screen w-full overflow-hidden">
+      <div ref={stageRef} className="relative h-screen w-full overflow-hidden">
         <SectionFrame left="The sequence" right="08 Beats" />
 
         {/* Living signal spine — curved comet path, not a straight bar */}
