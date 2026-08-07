@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import ParticleField from "@/components/ParticleField";
 import Hero from "@/components/Hero";
-import HeroPortal from "@/components/HeroPortal";
 import ToolConvergence from "@/components/ToolConvergence";
 import Philosophy from "@/components/Philosophy";
 import ProductSequence from "@/components/ProductSequence";
@@ -13,61 +14,61 @@ import HomeOutro from "@/components/HomeOutro";
 import Footer from "@/components/Footer";
 import Integrations from "@/components/Integrations";
 import DimZone from "@/components/DimZone";
-import { setFieldState, useFieldStore } from "@/lib/fieldStore";
 import { TOOL_NAMES } from "@/lib/flowData";
 
 const TOOLS = TOOL_NAMES;
 
-const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
-
 export default function Home() {
-  const convergeRef = useRef(null);
-
+  // The scroll-driven sections now own their own GSAP ScrollTrigger pin+scrub
+  // timelines. ToolConvergence drives the shared particle field convergence from
+  // its scrub value; ProductSequence drives its comet from its own. No global
+  // hand-rolled scroll driver anymore.
+  //
+  // The home page stacks TWO pinned sections (ToolConvergence, then
+  // ProductSequence). Each pin inserts a tall spacer that shifts everything
+  // below it, so every pin's start/end depends on the exact document height at
+  // measure time. Two things move that height AFTER ScrollTrigger first measures:
+  // the Hero collapses 320vh→100vh once the client resolves reduced-motion, and
+  // web fonts settle line boxes. If we don't re-measure, the second pin keeps
+  // stale coordinates and the two sections overlap (seen only under reduced
+  // motion, where the Hero actually changes size).
+  //
+  // A ResizeObserver on <body> recomputes all pin positions whenever the total
+  // page height changes — catching the Hero collapse, font loads, and any late
+  // reflow, in document order. Guarded against the self-trigger loop (refresh
+  // itself adjusts spacer heights) by only refreshing on a meaningful delta.
   useEffect(() => {
-    // Single scroll driver, rAF-throttled, no React state per frame. Anchored on
-    // ToolConvergence's own position (offsetTop) rather than assuming it follows
-    // Hero — so inserting the gradient Hero + HeroPortal above it doesn't shift
-    // the field/tool mapping. The particle field is hidden behind the gradient
-    // Hero + portal and only becomes visible here, so it converges over this zone.
+    gsap.registerPlugin(ScrollTrigger);
+
+    let lastH = -1;
     let raf = 0;
-    let pending = false;
-
-    const compute = () => {
-      pending = false;
-      const el = convergeRef.current;
-      if (!el) return;
-      const convTop = el.offsetTop; // absolute top within <main>
-      const convergeH = el.offsetHeight;
-      const vh = window.innerHeight;
-      const scrollY = window.scrollY;
-
-      // Field converges as ToolConvergence enters and scrolls through.
-      const globalP = clamp((scrollY - convTop + vh * 0.6) / convergeH, 0, 1);
-      const progress = 0.04 + globalP * 0.96;
-
-      // Local sweep across the pinned tool labels.
-      const pinnedScrollable = Math.max(convergeH - vh, 1);
-      const local = clamp((scrollY - convTop) / pinnedScrollable, 0, 1);
-      const index = local <= 0 ? -1 : local * TOOLS.length;
-
-      setFieldState(progress, index);
-      useFieldStore.getState().invalidate?.(); // render one frame (demand loop)
+    // Re-measure only when the page height actually changed (idempotent, and
+    // avoids the refresh→spacer→resize feedback loop).
+    const refresh = () => {
+      raf = 0;
+      const h = document.body.scrollHeight;
+      if (Math.abs(h - lastH) < 4) return;
+      lastH = h;
+      ScrollTrigger.refresh();
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(refresh);
     };
 
-    const onScroll = () => {
-      if (!pending) {
-        pending = true;
-        raf = requestAnimationFrame(compute);
-      }
-    };
+    // The Hero collapses 320vh→100vh in a commit AFTER hydration (reduced motion),
+    // and that reflow can land a few frames later than this effect's first frame.
+    // Fire across the first second so we always catch the settled height whenever
+    // it happens; the height guard makes the extra calls no-ops once converged.
+    const timers = [0, 120, 350, 700, 1100].map((t) => setTimeout(schedule, t));
+    // And keep watching for any later reflow (fonts, resizes, dynamic content).
+    const ro = new ResizeObserver(schedule);
+    ro.observe(document.body);
+    document.fonts?.ready.then(schedule).catch(() => {});
 
-    compute();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
     return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      cancelAnimationFrame(raf);
+      timers.forEach(clearTimeout);
+      ro.disconnect();
+      if (raf) cancelAnimationFrame(raf);
     };
   }, []);
 
@@ -75,14 +76,11 @@ export default function Home() {
     <main className="relative">
       <ParticleField />
 
+      {/* The Hero IS the animation — the landing hero's FLOW zooms through its
+          own O into the site. One continuous shot; no second FLOW section. */}
       <Hero />
 
-      {/* Contained O-portal product moment (approved mechanics only) */}
-      <HeroPortal />
-
-      <div ref={convergeRef}>
-        <ToolConvergence tools={TOOLS} />
-      </div>
+      <ToolConvergence tools={TOOLS} />
 
       <Philosophy />
 

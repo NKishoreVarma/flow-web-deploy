@@ -14,7 +14,10 @@ function scrollSub(cb) {
     window.removeEventListener("resize", cb);
   };
 }
-const scrollSnap = () => window.scrollY < window.innerHeight * 0.82;
+// Light-on-dark for as long as the Hero's blue stays on screen. The Hero is a
+// ~320vh cinematic dive whose gradient holds through the whole descent and only
+// resolves to off-white near the very end, so we stay light-on-dark until then.
+const scrollSnap = () => window.scrollY < window.innerHeight * 2.15;
 
 // Floating rounded-pill nav (Supaste-style) — sits with margin from the edges,
 // glass treatment. It's scroll-aware ONLY on the homepage: over the dark

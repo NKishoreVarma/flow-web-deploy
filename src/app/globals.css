@@ -163,11 +163,11 @@ body {
   will-change: transform;
 }
 .mesh-a {
-  width: 62vw;
-  height: 62vw;
-  left: -12vw;
+  width: 70vw;
+  height: 70vw;
+  left: -14vw;
   top: -16vw;
-  background: radial-gradient(circle, rgba(27, 52, 196, 0.16), transparent 70%);
+  background: radial-gradient(circle, rgba(27, 52, 196, 0.24), transparent 72%);
   animation: mesh-a 72s ease-in-out infinite alternate;
 }
 .mesh-b {
@@ -179,13 +179,13 @@ body {
   animation: mesh-b 84s ease-in-out infinite alternate;
 }
 .mesh-c {
-  width: 52vw;
-  height: 52vw;
-  left: 14vw;
-  bottom: -20vw;
+  width: 58vw;
+  height: 58vw;
+  left: 22vw;
+  bottom: -22vw;
   /* Bleu encre (ink navy) — the deepest note of the sapphire→navy family, for
      Hermès-leather atmospheric depth. Stays low-opacity fog, never a surface. */
-  background: radial-gradient(circle, rgba(30, 53, 104, 0.08), transparent 70%);
+  background: radial-gradient(circle, rgba(30, 53, 104, 0.14), transparent 72%);
   animation: mesh-c 66s ease-in-out infinite alternate;
 }
 .mesh-d {
